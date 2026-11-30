@@ -25,7 +25,7 @@ header .wrap{max-width:1240px;margin:auto;display:grid;grid-template-columns:min
 h1{font-size:clamp(40px,6vw,64px)}
 h1 span{color:#d9a92a}
 .sub{font-size:17px;max-width:34em;margin:12px 0 18px;opacity:.92}
-.bubble{position:relative;background:#fff7ea;color:#2b1d14;border-radius:18px;padding:12px 16px;font-weight:700;max-width:24em;margin-bottom:12px}
+.bubble{position:relative;margin-bottom:28px!important;background:#fff7ea;color:#2b1d14;border-radius:18px;padding:12px 16px;font-weight:700;max-width:24em;margin-bottom:12px}
 .bubble:after{content:"";position:absolute;right:-12px;bottom:14px;border:10px solid transparent;border-left-color:#fff7ea}
 .controls{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:22px}
 button,.btn{font:800 15px Nunito,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #fff7ea;background:transparent;color:#fff7ea;cursor:pointer}
@@ -104,10 +104,6 @@ footer{background:var(--c);color:#2b1d14;text-align:center;font-size:14px;paddin
       <h1>Deep <span>Ho Ho Horizon</span><span class="stars" aria-hidden="true"><svg viewBox="0 0 20 20" width="26" height="26"><path d="M10 0 L12.4 7.6 L20 10 L12.4 12.4 L10 20 L7.6 12.4 L0 10 L7.6 7.6Z"/></svg><svg viewBox="0 0 20 20" width="16" height="16"><path d="M10 0 L12.4 7.6 L20 10 L12.4 12.4 L10 20 L7.6 12.4 L0 10 L7.6 7.6Z"/></svg><svg viewBox="0 0 20 20" width="20" height="20"><path d="M10 0 L12.4 7.6 L20 10 L12.4 12.4 L10 20 L7.6 12.4 L0 10 L7.6 7.6Z"/></svg></span></h1>
       <p class="quote"><q>My mama always said life was like a box of soil cores. You never know what you're gonna get.</q><b>Cropland Gump</b></p>
       <div class="bubble" id="say">Psst. Each door is the lid of a soil core. Don't tell the lab manager.</div>
-      <div class="controls">
-        <button id="peek" aria-pressed="false">I'm a scientist, I can't wait</button>
-        <button id="reset">Close all doors</button>
-      </div>
     </div>
     <svg class="worm" viewBox="0 0 360 300" role="img" aria-label="Cartoon earthworm in a Santa hat popping out of the ground">
       <defs><linearGradient id="wg" x1="0" x2="1"><stop offset="0" stop-color="#f29ca3"/><stop offset="1" stop-color="#d9707b"/></linearGradient></defs>
@@ -143,7 +139,7 @@ footer{background:var(--c);color:#2b1d14;text-align:center;font-size:14px;paddin
   </div>
 </main>
 <footer><p>This calendar is created by Yuting Fu (and Claude), a postdoc currently working on the DeepHorizon project at Agroscope. I think you want to know more about her: <a href="https://yutingfu.com">yutingfu.com</a></p>
-<p>DeepHorizon is EU Horizon Europe research project on sustainable soil management, biodiversity conservation and agroforestry innovation. <a href="https://deephorizon.eu/">deephorizon.eu</a></p></footer>
+<p>DeepHorizon is an EU Horizon Europe research project on sustainable soil management, biodiversity conservation and agroforestry innovation. <a href="https://deephorizon.eu/">deephorizon.eu</a></p></footer>
 
 <dialog id="dlg">
   <div class="dl">
@@ -164,9 +160,9 @@ footer{background:var(--c);color:#2b1d14;text-align:center;font-size:14px;paddin
 {
 /* ==== YOUR IMAGES ====================================================
    Put a real image behind any door here: day number -> image address.
-   Put the image files in the "images" folder next to this file, then
-   write the file name here, e.g. "images/my_slice.png" (names are
-   case-sensitive on GitHub Pages).
+   EASIEST: upload images/day01.jpg, images/day02.png ... images/day24.gif
+   (two-digit day; jpg, png, gif or webp). They are found automatically.
+   This list is only for images with other names, and wins over dayNN files.
    ==================================================================== */
 const REAL={
   1:{src:"images/ct_slice.jpg",alt:"X-ray CT slice of a soil core",note:"Dummy image: replace with your CT slice."},
@@ -200,7 +196,7 @@ const SAY=["Psst. Each door is the lid of a soil core. Don't tell the lab manage
 const ORDER=[13,7,21,2,18,10,5,24,16,1,9,20,23,4,12,8,15,3,19,11,6,17,22,14];
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
-let opened=new Set(store.get('hh-open',[])),own=store.get('hh-own',{}),peek=false,cur=0;
+let opened=new Set(store.get('hh-open',[])),own=store.get('hh-own',{}),peek=location.hash==='#preview',cur=0,FOUND={};
 
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function slice(day,S){
@@ -241,18 +237,19 @@ function candle(){const c=$('candle'),L=left();c.innerHTML='';
   place();new ResizeObserver(place).observe($('grid'))}
 function unlocked(d){if(peek)return true;const n=new Date(),y=n.getMonth()===0?n.getFullYear()-1:n.getFullYear();return n>=new Date(y,11,d)}
 function daysTo(d){const n=new Date(),t=new Date(n.getMonth()===0?n.getFullYear()-1:n.getFullYear(),11,d);return Math.ceil((t-n)/864e5)}
-function thumb(d){const src=own[d]||(REAL[d]&&REAL[d].src);if(src){const i=new Image();i.src=src;i.alt='';i.style.cssText='position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover';return i}return slice(d,160)}
+function thumb(d){const src=own[d]||(REAL[d]&&REAL[d].src)||FOUND[d];if(src){const i=new Image();i.src=src;i.alt='';i.style.cssText='position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover';return i}return slice(d,160)}
 function render(){
   const gr=$('grid');gr.innerHTML='';
-  ORDER.forEach(d=>{const b=document.createElement('button');b.className='door'+(d===24||d===1?' big':'')+(opened.has(d)?' open':'');b.dataset.d=d;b.setAttribute('aria-label','Day '+d+(opened.has(d)?', opened':''));
+  ORDER.forEach(d=>{const b=document.createElement('button');b.className='door'+(d===24||d===1?' big':'')+((opened.has(d)&&unlocked(d))?' open':'');b.dataset.d=d;b.setAttribute('aria-label','Day '+d+((opened.has(d)&&unlocked(d))?', opened':''));
     const n=document.createElement('span');n.className='n';n.textContent=d;
-    if(opened.has(d))b.append(thumb(d));else if(d===24||d===1){const t=document.createElement('span');t.className='tape';t.textContent=d===1?'Start here':'Do not open';b.append(t)}
+    if((opened.has(d)&&unlocked(d)))b.append(thumb(d));else if(d===24||d===1){const t=document.createElement('span');t.className='tape';t.textContent=d===1?'Start here':'Do not open';b.append(t)}
     b.append(n);gr.append(b)});
-  const left=24-opened.size;$('say').textContent=opened.size===0?SAY[0]:left===0?SAY[2]:SAY[1].replace('{n}',left);
+  const left=24-[...opened].filter(unlocked).length;$('say').textContent=[...opened].filter(unlocked).length===0?SAY[0]:left===0?SAY[2]:SAY[1].replace('{n}',left);
 }
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
 function show(d){cur=d;$('dt').textContent='Day '+d;$('dc').textContent=CAPS[d-1];const ct=$('ct');ct.innerHTML='';
   if(own[d]){const i=new Image();i.src=own[d];i.alt='Your CT image for day '+d;ct.append(i);$('dn').textContent='Your own image.';$('undo').hidden=false}
+  else if(FOUND[d]&&!REAL[d]){const i=new Image();i.src=FOUND[d];i.alt='Soil X-ray image for day '+d;ct.append(i);$('dn').textContent='';$('undo').hidden=true}
   else if(REAL[d]){const i=new Image();i.src=REAL[d].src;i.alt=REAL[d].alt||'';ct.append(i);$('dn').textContent=REAL[d].note||'';$('undo').hidden=true}
   else{ct.append(slice(d,720));$('dn').textContent='Placeholder: a fake soil slice drawn by this page, not real data.';$('undo').hidden=true}
   if(!$('dlg').open)$('dlg').showModal()}
@@ -263,9 +260,11 @@ $('close').onclick=()=>$('dlg').close();
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 $('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{own[cur]=fr.result;if(!store.set('hh-own',own))toast('Image shown, but too big to remember after reload.');render();show(cur)};fr.readAsDataURL(f);e.target.value=''});
 $('undo').onclick=()=>{delete own[cur];store.set('hh-own',own);render();show(cur)};
-$('peek').onclick=()=>{peek=!peek;$('peek').classList.toggle('on',peek);$('peek').setAttribute('aria-pressed',peek);toast(peek?'Peeking mode on. All doors unlocked. We won\'t tell.':'Back to playing by the rules.')};
-$('reset').onclick=()=>{opened=new Set();store.set('hh-open',[]);render();toast('All doors closed. Fresh soil.')};
 render();candle();
+/* Auto-find daily images: images/day01.jpg ... images/day24.gif (jpg, png, gif or webp) */
+for(let d=1;d<=24;d++){if(REAL[d]||!unlocked(d))continue;const nn=String(d).padStart(2,'0');
+  (function tryExt(k){const ex=['jpg','png','gif','webp','jpeg'];if(k>=ex.length)return;const im=new Image(),u='images/day'+nn+'.'+ex[k];
+    im.onload=()=>{FOUND[d]=u;render()};im.onerror=()=>tryExt(k+1);im.src=u})(0)}
 {const sn=$('snow'),r=rng(7);for(let i=0;i<70;i++){const f=document.createElement('i'),z=2+r()*4;f.style.cssText=`left:${r()*100}%;width:${z}px;height:${z}px;opacity:${.4+r()*.6};--dx:${(r()-.5)*80}px;animation-duration:${8+r()*10}s;animation-delay:-${r()*18}s`;if(matchMedia('(prefers-reduced-motion:reduce)').matches)f.style.top=r()*100+'%';sn.append(f)}}
 }
 </script>
