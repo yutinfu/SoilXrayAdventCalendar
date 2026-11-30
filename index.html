@@ -87,7 +87,7 @@ dialog::backdrop{background:rgba(20,12,6,.75)}
 .ct{width:100%;aspect-ratio:1;background:#000;border-radius:16px;display:grid;place-items:center;margin:14px 0;position:relative;overflow:hidden}
 .ct canvas,.ct img{width:100%;height:100%;object-fit:contain}
 .cap{font-size:17px;font-weight:700;margin:0 0 6px}
-.note{font-size:13px;opacity:.7;margin:0 0 14px}
+.note{font-size:14px;opacity:.85;margin:0 0 14px;font-style:italic}
 .dl .row{display:flex;flex-wrap:wrap;gap:10px}
 .dl button,.dl .btn{border-color:#2b1d14;color:#2b1d14}
 .dl .btn input{position:absolute;opacity:0;width:1px;height:1px}
@@ -248,6 +248,7 @@ function show(d){cur=d;$('dt').textContent='Day '+d;$('dc').textContent=CAPS[d-1
   if(FOUND[d]&&!REAL[d]){const i=new Image();i.src=FOUND[d];i.alt='Soil X-ray image for day '+d;ct.append(i);$('dn').textContent=''}
   else if(REAL[d]){const i=new Image();i.src=REAL[d].src;i.alt=REAL[d].alt||'';ct.append(i);$('dn').textContent=REAL[d].note||''}
   else{ct.append(slice(d,720));$('dn').textContent='Placeholder: a fake soil slice drawn by this page, not real data.'}
+  fetch('images/day'+String(d).padStart(2,'0')+'.txt').then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(t&&cur===d)$('dn').textContent=t}).catch(()=>{});
   if(!$('dlg').open)$('dlg').showModal()}
 $('grid').addEventListener('click',e=>{const b=e.target.closest('.door');if(!b)return;const d=+b.dataset.d;
   if(!unlocked(d)){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');const n=daysTo(d);toast(`Patience! Day ${d} opens in ${n} day${n===1?'':'s'}. Soil took centuries to form; you can wait.`);return}
