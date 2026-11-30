@@ -192,7 +192,7 @@ const SAY=["Psst. Each door is the lid of a soil core. Don't tell the lab manage
 const ORDER=[13,7,21,2,18,10,5,24,16,1,9,20,23,4,12,8,15,3,19,11,6,17,22,14];
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
-let opened=new Set(store.get('hh-open',[])),peek=location.hash==='#preview',cur=0,FOUND={};
+let opened=new Set(store.get('hh-open',[])),peek=location.hash==='#preview',cur=0,FOUND={},GIF={};
 
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function slice(day,S){
@@ -233,7 +233,7 @@ function candle(){const c=$('candle'),L=left();c.innerHTML='';
   place();new ResizeObserver(place).observe($('grid'))}
 function unlocked(d){if(peek)return true;const n=new Date(),y=n.getMonth()===0?n.getFullYear()-1:n.getFullYear();return n>=new Date(y,11,d)}
 function daysTo(d){const n=new Date(),t=new Date(n.getMonth()===0?n.getFullYear()-1:n.getFullYear(),11,d);return Math.ceil((t-n)/864e5)}
-function thumb(d){const src=(REAL[d]&&REAL[d].src)||FOUND[d];if(src){const i=new Image();i.src=src;i.alt='';i.style.cssText='position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover';return i}return slice(d,160)}
+function thumb(d){const src=(REAL[d]&&REAL[d].src)||FOUND[d]||GIF[d];if(src){const i=new Image();i.src=src;i.alt='';i.style.cssText='position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover';return i}return slice(d,160)}
 function render(){
   const gr=$('grid');gr.innerHTML='';
   ORDER.forEach(d=>{const b=document.createElement('button');b.className='door'+(d===24||d===1?' big':'')+((opened.has(d)&&unlocked(d))?' open':'');b.dataset.d=d;b.setAttribute('aria-label','Day '+d+((opened.has(d)&&unlocked(d))?', opened':''));
@@ -244,7 +244,7 @@ function render(){
 }
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
 function show(d){cur=d;$('dt').textContent='Day '+d;$('dc').textContent=CAPS[d-1];const ct=$('ct');ct.innerHTML='';
-  if(FOUND[d]&&!REAL[d]){const i=new Image();i.src=FOUND[d];i.alt='Soil X-ray image for day '+d;ct.append(i);$('dn').textContent=''}
+  if((GIF[d]||FOUND[d])&&!REAL[d]){const i=new Image();i.src=GIF[d]||FOUND[d];i.alt='Soil X-ray image for day '+d;ct.append(i);$('dn').textContent=''}
   else if(REAL[d]){const i=new Image();i.src=REAL[d].src;i.alt=REAL[d].alt||'';ct.append(i);$('dn').textContent=REAL[d].note||''}
   else{ct.append(slice(d,720));$('dn').textContent='Placeholder: a fake soil slice drawn by this page, not real data.'}
   fetch('images/day'+String(d).padStart(2,'0')+'.txt').then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(t&&cur===d)$('dn').textContent=t}).catch(()=>{});
@@ -257,8 +257,9 @@ $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 render();candle();
 /* Auto-find daily images: images/day01.jpg ... images/day24.gif (jpg, png, gif or webp) */
 for(let d=1;d<=24;d++){if(REAL[d]||!unlocked(d))continue;const nn=String(d).padStart(2,'0');
-  (function tryExt(k){const ex=['jpg','png','gif','webp','jpeg'];if(k>=ex.length)return;const im=new Image(),u='images/day'+nn+'.'+ex[k];
-    im.onload=()=>{FOUND[d]=u;render()};im.onerror=()=>tryExt(k+1);im.src=u})(0)}
+   (function tryExt(k){const ex=['jpg','png','webp','jpeg'];if(k>=ex.length)return;const im=new Image(),u='images/day'+nn+'.'+ex[k];
+    im.onload=()=>{FOUND[d]=u;render()};im.onerror=()=>tryExt(k+1);im.src=u})(0);
+  const gu='images/day'+nn+'.gif';fetch(gu,{method:'HEAD'}).then(r=>{if(r.ok){GIF[d]=gu;render()}}).catch(()=>{})}
 {const sn=$('snow'),r=rng(7);for(let i=0;i<70;i++){const f=document.createElement('i'),z=2+r()*4;f.style.cssText=`left:${r()*100}%;width:${z}px;height:${z}px;opacity:${.4+r()*.6};--dx:${(r()-.5)*80}px;animation-duration:${8+r()*10}s;animation-delay:-${r()*18}s`;if(matchMedia('(prefers-reduced-motion:reduce)').matches)f.style.top=r()*100+'%';sn.append(f)}}
 }
 </script>
